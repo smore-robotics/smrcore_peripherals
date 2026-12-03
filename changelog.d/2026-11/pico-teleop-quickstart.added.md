@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 新增 PICO 双臂遥操简明测试说明，按控制原理与参数、脚本可配置参数、视频展示、问题、总结组织；区分默认值、候选配置和实测现象，标明闭链稳定性与定量指标尚待验证，并补充 FDCC、双臂协调和摩擦补偿论文及适用条件。
+- 双臂 Pico 遥操指南提供 FDCC 和笛卡尔阻抗的默认参数、可调选项及测试观察。双臂使用 FDCC 共同夹持刚性物体时曾出现振荡，闭链稳定性和跟随性能仍待定量验证。
 
 ## English
 
-- Adds a concise PICO dual-arm test report covering control principles and parameters, script options, video placeholders, issues and conclusions. It distinguishes defaults, candidate settings and observations; closed-chain stability and quantitative metrics remain unverified. Related FDCC, cooperative manipulation and friction compensation papers include applicability notes.
+- The dual-arm Pico guide documents default settings, tuning options, and test observations for FDCC and Cartesian impedance. Oscillation was observed when both arms used FDCC to hold a rigid object. Closed-chain stability and tracking performance still need quantitative validation.
