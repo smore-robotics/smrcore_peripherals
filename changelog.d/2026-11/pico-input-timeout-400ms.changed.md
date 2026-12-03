@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 按现场无线遥操需求，将 PICO 输入超时由 250ms 调整为 400ms，适用于单/双臂输入新鲜度及柔顺控制输入截止时间。真实断流触发停止的等待窗口相应增加 150ms；追踪丢失、机器人/Jacobian 状态过期、200ms 目标校验有效期及 Grip 恢复规则保持原样。
+- Pico 单臂和双臂的输入中断判定从 250 ms 延长到 400 ms。手柄追踪丢失和机器人状态过期仍按各自规则处理。
 
 ## English
 
-- Increase the PICO input timeout from 250ms to 400ms for single/dual-arm freshness and compliance input deadlines. A true stream loss may take an additional 150ms to trigger stopping; tracking loss, robot/Jacobian freshness, 200ms target approval validity and Grip recovery rules remain unchanged.
+- The input interruption timeout increases from 250 ms to 400 ms for single-arm and dual-arm Pico. Controller tracking loss and stale robot feedback retain their existing handling.

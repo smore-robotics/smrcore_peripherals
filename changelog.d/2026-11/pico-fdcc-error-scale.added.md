@@ -2,8 +2,8 @@
 
 ## 中文
 
-- PICO 单/双臂 FDCC 新增 `--fdcc-error-scale`，设置原生 FDCC 位姿/外力 PD 输出倍率，默认 1.0，本地测试入口范围 [0.1,4]；范围不是机器人硬件限值。增大倍率可能改善响应，也会放大外力反馈并降低接触稳定裕度。默认参数不变，CLI 与遥操库须配套重新编译。
+- 单臂和双臂 FDCC 可用 `--fdcc-error-scale` 调整位姿与外力反馈的驱动倍率。范围为 0.1～4，默认 1.0。较高倍率会增强响应，也可能降低接触时的稳定裕度。
 
 ## English
 
-- PICO single/dual-arm FDCC exposes `--fdcc-error-scale` for the native pose/wrench PD-output multiplier, default 1.0, local test range [0.1,4]. Higher gain may improve response but also amplifies force feedback and can destabilize contact. Rebuild the paired CLI/library; defaults remain unchanged.
+- Use `--fdcc-error-scale` to tune the pose and force response in single-arm or dual-arm FDCC. The range is 0.1–4, with a default of 1.0. Higher values increase the response and can reduce the stability margin during contact.

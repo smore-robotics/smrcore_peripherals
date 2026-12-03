@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 恢复 Pico 单臂和双臂阻抗的 `--impedance-joint-max-speed` 选项。WebXR 和 OpenXR 共用原有遥操参数；关节参考限速与阻抗直发互斥，默认目标整形保持原样。
+- WebXR 和原生 OpenXR 共用遥操参数。单臂和双臂阻抗都支持 `--impedance-joint-max-speed`，可按关节参考限速，或使用直发模式，两者择一。
 
 ## English
 
-- Restore `--impedance-joint-max-speed` for single and dual Pico impedance. WebXR and OpenXR share the control options. Joint-reference limiting is mutually exclusive with direct targets; the default shaping remains the same.
+- WebXR and native OpenXR share the same teleoperation options. Single-arm and dual-arm impedance both support `--impedance-joint-max-speed`. Choose joint-reference speed limiting or direct targets.

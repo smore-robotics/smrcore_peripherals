@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 恢复单臂和双臂笛卡尔阻抗共用的 4311 停稳重试。Grip 松开后最多等待三轮柜端停稳检查，期间停止下发平衡点；其他错误仍走原退出保护。
+- Pico 阻抗松开 Grip 后，若柜端仍在等待停稳（4311），程序可继续等待，最多检查三轮。确认停稳后切回位置保持。
 
 ## English
 
-- Restore the shared single-arm and dual-arm impedance settling retry for 4311. Grip release waits for up to three cabinet settling windows without sending new equilibria. Other failures retain the existing stop protection.
+- After Grip release in Pico impedance, the bridge allows up to three settling windows if the cabinet reports it is still stopping (4311). Once stopped, the arm returns to position hold.

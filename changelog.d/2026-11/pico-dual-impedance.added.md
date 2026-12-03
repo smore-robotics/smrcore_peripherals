@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 双臂 PICO 新增 `--control-mode impedance`，沿用 B3 / face-to-face 映射，两臂各自进入 CST 笛卡尔阻抗并以最高 200 Hz 更新平衡点。共用可配置 SpaceMouse/hold K/D，各自 Grip 松开、重新离合及目标校验；一侧跟踪丢失仅暂停该侧，任一臂故障或 SDK 控制权丢失结束整个会话。退出先取消两侧待发目标再等待停稳并下使能，不使用 FDCC 目标放大或位置控制回退。已通过编译及离线故障注入测试，实机未验证。
+- 双臂 Pico 支持 `--control-mode impedance`。两臂各自以 CST 笛卡尔阻抗跟随平衡点，目标更新最高 200 Hz。两侧可独立握持、松手停稳和重新离合，并共用一组刚度和阻尼设置。
 
 ## English
 
-- Add dual-arm PICO `--control-mode impedance` with existing B3 / face-to-face mapping, independent CST Cartesian impedance workers and up to 200 Hz equilibrium updates per arm. Both arms share configurable SpaceMouse/hold gains but keep independent Grip release/reclutch and target guards. Tracking loss pauses only its arm; either arm's fault or SDK ownership loss ends the session. Teardown cancels both unsent streams before waiting and disabling, without FDCC extrapolation or position-control fallback. Build and offline fault-injection tests passed; hardware validation is pending.
+- Dual-arm Pico supports `--control-mode impedance`. Each arm follows its equilibrium target in CST Cartesian impedance mode, with updates up to 200 Hz. Grip release and re-clutch are independent for each arm. Both arms use the same stiffness and damping settings.

@@ -2,12 +2,8 @@
 
 ## 中文
 
-- 固定使用官方 SDK 0.3.0。Pico 适配正式版 DH 夹爪接口，保留既有从站地址 1。CI 编译 Pico 遥操验证接口兼容性。
-
-补齐单臂和双臂 `--impedance-direct-target`：首帧锚定实测 TCP，随后直发校验通过的平衡点，跳过主机目标整形。默认仍启用整形，输入超时、目标检查和松手退出保护保留。
+- 构建使用官方 SDK 0.3.0。Pico DH 夹爪支持新版 SDK 接口，沿用从站地址 1。单臂和双臂阻抗可用 `--impedance-direct-target` 直接发送通过校验的平衡点，启用时从实测 TCP 开始。
 
 ## English
 
-- Pin the official SDK 0.3.0 release. Adapt Pico DH gripper calls to the stable SDK while preserving the existing slave address 1. CI compiles Pico teleoperation to verify SDK compatibility.
-
-Restore opt-in `--impedance-direct-target` for single and dual arms: seed from measured TCP, then write approved equilibria without host shaping. Shaping remains the default; input deadlines, target checks and release cleanup are retained.
+- Builds use the official SDK 0.3.0. Pico DH grippers support the updated SDK interface and keep Modbus slave address 1. Use `--impedance-direct-target` in single-arm or dual-arm impedance to send approved equilibrium targets directly, starting from the measured TCP.

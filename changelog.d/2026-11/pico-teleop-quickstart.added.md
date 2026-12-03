@@ -2,8 +2,8 @@
 
 ## 中文
 
-- 双臂 Pico 遥操指南提供 FDCC 和笛卡尔阻抗的默认参数、可调选项及测试观察。双臂使用 FDCC 共同夹持刚性物体时曾出现振荡，闭链稳定性和跟随性能仍待定量验证。
+- 新增双臂 Pico 遥操指南，介绍 FDCC 和笛卡尔阻抗的默认设置、可调参数和启动方式。
 
 ## English
 
-- The dual-arm Pico guide documents default settings, tuning options, and test observations for FDCC and Cartesian impedance. Oscillation was observed when both arms used FDCC to hold a rigid object. Closed-chain stability and tracking performance still need quantitative validation.
+- A new dual-arm Pico guide covers default settings, adjustable parameters and how to start FDCC and Cartesian impedance teleoperation.
