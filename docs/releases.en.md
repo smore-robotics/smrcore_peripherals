@@ -50,8 +50,8 @@ For a complete download use `sha256sum -c SHA256SUMS`. For one archive download 
 
 ## SDK and robot configuration
 
-- Source builds and CI pin the official C++ **SDK 0.3.0** package via `.sdk-version`. Historical SpaceMouse and force/torque releases retain their SDK versions, recorded in `build-info.json`.
-- The official 0.3.0 package includes `sdk/dual_arm_robot.hpp`. CI builds Pico teleoperation to check compatibility. The SDK bridge release archive covers SpaceMouse and force/torque; build Pico from source with `--with-sdk ON --with-pico ON`.
+- Source builds and CI pin the official C++ SDK **0.3.0** package via `.sdk-version`. Historical SpaceMouse and force/torque releases retain their SDK versions, recorded in `build-info.json`.
+- The official 0.3.0 package includes `sdk/dual_arm_robot.hpp`. CI builds Pico teleoperation to check compatibility. The SDK bridge release archive covers SpaceMouse and force/torque and does not include the Pico teleoperation binary. Build Pico from source with `--with-sdk ON --with-pico ON`.
 - The master–follower example retains its calibrated master/single-i3 mapping. See that guide for hardware and calibration details.
 - Update headers and runtime together. Build validation is not hardware acceptance; verify the robot configuration, tool, workspace and emergency stop before motion.
 
