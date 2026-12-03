@@ -21,7 +21,7 @@ FDCC 当前使用关节力矩结合模型估算外力；进入控制器的外力
 
 ## 2. 脚本可配置参数
 
-对应本机测试程序：`build_dual_fdcc_response/bin/app_peripherals_pico_bridge`。下表列出主要调节项；速度、加速度限制作用于输入目标整形，不代表机械臂硬件极限。
+对应本机测试程序：`build_Release/bin/app_peripherals_pico_bridge`。下表列出主要调节项；速度、加速度限制作用于输入目标整形，不代表机械臂硬件极限。
 
 | 类别 | 参数 | 默认值 | 作用 |
 |---|---|---|---|
@@ -65,3 +65,38 @@ FDCC模式下，fdcc-damping-factor如果太高，会引起双臂耦合震荡，
 
 pico做一个按钮？切换位控制和力控制，位做粗定位，力做柔性任务。
  进一步方向：fdcc双臂控制，统一调节内力，减少互相打架。阻抗低速迟滞的问题，在线估算补偿摩擦？
+
+## 6. SDK 0.3.0 遥操入口
+
+在本仓库构建目录运行。将 `ROBOT_IP` 设置为待测 B3 的地址；以下参数恢复之前面对面、无夹爪的阻抗直发用法：
+
+```bash
+./build_Release/bin/app_peripherals_pico_bridge \
+  --robot-ip "${ROBOT_IP:?请先设置待测机器人地址}" --port 8765 \
+  --control-mode impedance --impedance-profile spacemouse \
+  --impedance-direct-target --operator-frame face-to-face \
+  --no-gripper --enable-motion
+```
+
+直发首帧仍取实测 TCP，之后发送校验通过的平衡点。此时
+`--impedance-max-speed`、`--impedance-max-accel`、`--impedance-follow-gain`
+不参与目标整形；K/D 参数仍生效。删除 `--impedance-direct-target` 恢复默认整形。
+单臂使用时增加 `--single-arm`，使用物理右手柄及单臂 base 映射。
+
+之前的 FDCC 直发参数可继续使用：
+
+```bash
+./build_Release/bin/app_peripherals_pico_bridge \
+  --robot-ip "${ROBOT_IP:?请先设置待测机器人地址}" \
+  --control-mode fdcc --operator-frame face-to-face \
+  --fdcc-direct-target --fdcc-damping-factor 0.8 --fdcc-error-scale 1.25 \
+  --no-gripper --enable-motion
+```
+
+这两组命令会连接并请求使能机器人。当前正式 SDK 已做本地编译和离线回归，正式 SDK 的双臂实机验证仍待完成。
+
+## 7. 原生遥操和随力震动
+
+Pico 原生应用在同一 OpenXR 会话内读取右手柄并输出震动。电脑端沿用上述阻抗直发方案，另加 `--single-arm --force-haptics`，通过 Wi-Fi ADB 中继接入。构建、安装、只读检查和三档震动测试见 [原生 Pico 随力震动](pico-force-haptics.md)。
+
+双臂使用原生中继时加 `--dual`；ServoP、FDCC 和阻抗共享双手柄输入。双臂阻抗加 `--force-haptics`，按手柄与机械臂的映射分别输出震动。

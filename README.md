@@ -26,6 +26,8 @@
 | [Pico](docs/site/pico.md) | C++ / Python | 双臂 ServoP 与夹爪；Python 可启动同一 C++ 程序 |
 | [主从臂](docs/site/zhonglin.md) | Python | SDK ServoJ 从臂跟随 |
 
+Pico 原生单臂阻抗与随力震动见 [运行和验证说明](docs/pico-force-haptics.md)。
+
 ## 下载与文档
 
 - [Release 下载](https://github.com/zhanhui-li-smore/smrcore_peripherals/releases)：编译包、Python wheel、中英文说明书和校验和。

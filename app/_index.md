@@ -58,3 +58,11 @@
 - `--single-mapping-yaw DEG`: finite [-180,180], default 0; single-arm
   base-Z mapping offset for translation and rotation, -90 clockwise viewed
   from +Z. Does not change head-yaw clutching, cabinet frames or URDF.
+
+- `--impedance-direct-target` selects direct approved impedance targets for single or dual arms; rejected outside impedance before connecting. Default remains shaped.
+
+- --force-haptics opts into single or dual-arm impedance force-to-vibration feedback.
+
+- [pico_native](pico_native/_index.md): Pico Android OpenXR application, Wi-Fi ADB pose/haptic bridge, and independent probe and haptic test.
+
+- `--impedance-joint-max-speed` is shared by WebXR and OpenXR; impedance only and mutually exclusive with direct targets.

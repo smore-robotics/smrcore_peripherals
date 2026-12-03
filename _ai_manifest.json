@@ -1,4 +1,5 @@
 {
+  "unittests/test_sdk_download.py": "unittests/_index.md",
   "unittests/__init__.py": "unittests/_index.md",
   "unittests/test_pico_dual_fdcc.py": "unittests/_index.md",
   "unittests/test_pico_base_yaw.py": "unittests/_index.md",
@@ -175,5 +176,12 @@
   "teleop/pico_impedance.hpp": "teleop/pico_compliance.md",
   "unittests/test_pico_impedance.py": "unittests/_index.md",
   "unittests/test_pico_fdcc_balance.py": "unittests/_index.md",
-  "docs/pico_teleop_quickstart.md": "docs/_index.md"
+  "docs/pico_teleop_quickstart.md": "docs/_index.md",
+  "teleop/force_haptics.hpp": "teleop/_index.md",
+  "unittests/test_force_haptics.py": "unittests/_index.md",
+  "app/pico_native/AndroidManifest.xml": "app/pico_native/_index.md",
+  "app/pico_native/build.sh": "app/pico_native/_index.md",
+  "app/pico_native/bridge.py": "app/pico_native/_index.md",
+  "app/pico_native/receiver.c": "app/pico_native/_index.md",
+  "app/pico_native/teleop_input.h": "app/pico_native/_index.md"
 }

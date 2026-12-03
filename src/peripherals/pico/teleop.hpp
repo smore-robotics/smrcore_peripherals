@@ -17,6 +17,7 @@ struct PicoTeleopOptions
 {
     uint16_t port = 8765;
     bool enable_motion = false;
+    bool force_haptics = false; // Opt-in estimated-force feedback, impedance only.
     bool single_arm = false; // Independent Single SDK instance, physical right hand.
     bool enable_gripper = true;
     bool enable_rotation = true;
@@ -43,6 +44,8 @@ struct PicoTeleopOptions
     std::array<double, 6> impedance_damping{30, 30, 30, 2, 2, 2};
     double impedance_max_speed = 0.15; // Equilibrium-point shaping, m/s.
     double impedance_max_accel = 0.6; // m/s^2
+    double impedance_joint_max_speed_deg = 0.0; // 0: disable joint reference limiting.
+    bool impedance_direct_target = false; // Bypass host target shaping only.
     double impedance_follow_gain = 8.0; // 1/s, not controller stiffness.
     // FDCC controller velocity retention per virtual integration substep [0,1].
     double fdcc_damping_factor = 0.9;

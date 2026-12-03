@@ -17,6 +17,7 @@ namespace rcore {
 enum class TeleopInputSource { Manual, SpaceMouse };
 struct Errors { int count=0; int GetLatchedErrorCount() const { return count; } };
 struct RobotState {
+ std::array<double,6> positions{.4,.4,.4,.4,.4,.4};
  double timestamp=1; int control_mode=0; bool cartesian_valid=true;
  std::string reference_frame="base"; Errors errors;
  std::array<double,3> cartesian_position{},cartesian_orientation{};

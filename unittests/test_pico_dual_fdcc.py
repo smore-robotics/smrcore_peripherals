@@ -12,6 +12,7 @@ from .test_pico_fdcc import FAKE_SDK as FDCC_SDK
 FAKE_SDK = FDCC_SDK.replace('namespace rcore {', 'namespace rcore { namespace sdk { enum class CommandSource { Sdk, TeachPendant }; }')
 FAKE_SDK = FAKE_SDK.replace('double timestamp=1;', 'sdk::CommandSource command_source=sdk::CommandSource::Sdk; double timestamp=1;')
 FAKE_SDK = FAKE_SDK.replace('struct Robot {', r'''
+using JointPositions = std::array<double,6>;
 struct CartesianImpedanceParams {
  std::array<double,6> stiffness{}, damping{}, desired_wrench{};
 };
@@ -19,6 +20,9 @@ struct Robot {
  std::atomic<int> fdcc_calls{0},impedance_calls{0};
  std::atomic<bool> owned{true};
  CartesianImpedanceParams received;
+ Result ForwardKinematics(const JointPositions& q, Pose& p) {
+  p.t={q[0],q[1],q[2]};p.r={q[3],q[4],q[5]};return {};
+ }
  Result EnableCartesianImpedance(CartesianImpedanceParams p){
   received=p;++impedance_calls;++enabled;mode=5;return {!fail_enable};
  }
@@ -61,7 +65,11 @@ constexpr int active_mode=5;
 constexpr auto test_mode = PicoControlMode::Fdcc;
 constexpr int active_mode=6;
 #endif
-Options TestOptions(){Options o;o.control_mode=test_mode;if(test_mode==PicoControlMode::Fdcc){o.fdcc_damping_factor=.7;o.fdcc_error_scale=2;}return o;}
+Options TestOptions(){Options o;
+#ifdef TEST_IMPEDANCE_DIRECT
+ o.impedance_direct_target=true;
+#endif
+o.control_mode=test_mode;if(test_mode==PicoControlMode::Fdcc){o.fdcc_damping_factor=.7;o.fdcc_error_scale=2;}return o;}
 
 constexpr double kGripReleaseThreshold=.25, kInputStaleSeconds=.40;
 double Now(){return std::chrono::duration<double>(Clock::now().time_since_epoch()).count();}
@@ -96,6 +104,7 @@ void UpdateHandTarget(const PicoControllerPose& p,const PicoHeadsetPose&,
 }
 struct PicoTargetGuard {
  struct Checked {
+  std::array<double,6> joints{};
   bool ready=true,pending=false;std::string error,blocked_reason;
   long long completed_ns=0;
   Eigen::Isometry3d target=Eigen::Isometry3d::Identity(),raw_target=target;
@@ -144,6 +153,16 @@ int main(){
   assert(x.pair.left.Snapshot().pause_reason.find("Pico input deadline expired")!=std::string::npos);
   x.pair.Stop();
  }
+#ifdef TEST_IMPEDANCE_DIRECT
+ // Direct mode must reach the approved target despite shaped speed limits.
+ {
+  Rig x;x.Active();
+  Until([&]{x.Tick();return x.l.sent>=2 && x.r.sent>=2;});
+  {std::lock_guard<std::mutex> lock(x.l.mutex);assert(std::abs(x.l.poses.at(1).t[0]-.4)<1e-9);}
+  {std::lock_guard<std::mutex> lock(x.r.mutex);assert(std::abs(x.r.poses.at(1).t[0]-.8)<1e-9);}
+  x.pair.Stop();
+ }
+#endif
  // Both workers initialize from their own measured TCP and independent slots.
  // Releasing the left Grip must leave right-hand following active.
  {
@@ -244,7 +263,10 @@ class DualFdccTest(unittest.TestCase):
     def test_dual_impedance(self):
         self.run_orchestration(True)
 
-    def run_orchestration(self, impedance):
+    def test_dual_impedance_direct(self):
+        self.run_orchestration(True, direct=True)
+
+    def run_orchestration(self, impedance, direct=False):
         root = Path(__file__).resolve().parents[1]
         source = (root / 'teleop/pico_teleop.cpp').read_text()
         input_timeout = re.search(r'constexpr double kInputStaleSeconds = ([0-9.]+);', source).group(1)
@@ -258,6 +280,7 @@ class DualFdccTest(unittest.TestCase):
             (path / 'check.cpp').write_text(preamble + source[begin:end] + SCENARIOS)
             subprocess.run(['g++', '-std=c++17', '-pthread', '-Wall', '-Wextra',
                             *(['-DTEST_IMPEDANCE'] if impedance else []),
+                            *(['-DTEST_IMPEDANCE_DIRECT'] if direct else []),
                             '-I' + str(path), '-I' + str(root / 'teleop'),
                             '-I' + str(root / 'src'), '-I/usr/include/eigen3',
                             str(path / 'check.cpp'), '-o', str(path / 'check')], check=True)

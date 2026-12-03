@@ -42,6 +42,9 @@ public:
     /** @brief 返回最近一次 Start() 失败原因。 */
     std::string GetLastError() const;
 
+    // Nonblocking, latest-only left/right feedback; expires after 250 ms.
+    void SetHapticAmplitudes(double left, double right);
+
 private:
     class Impl;
     std::unique_ptr<Impl> impl_;

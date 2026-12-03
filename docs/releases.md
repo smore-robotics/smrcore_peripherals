@@ -50,8 +50,8 @@ python3 -m pip install ./rcore_peripherals_py-<version>-cp310-cp310-linux_x86_64
 
 ## SDK 与构型
 
-- 预编译 SpaceMouse / 六维力 bridge 配套 SDK **0.2.0**，由 `.sdk-version` 固定。压缩包内 `build-info.json` 记录源码提交和 SDK 版本。
-- Pico 需要带 `sdk/dual_arm_robot.hpp` 的配套 C++ SDK。当前固定的官方 SDK 包缺少此头文件，因此 **Pico 遥操程序不在预编译包中**，需使用包含此接口的配套 SDK 从源码构建。示例内置 B3 支架变换。
+- 当前源码和 CI 通过 `.sdk-version` 固定使用官方 **SDK 0.3.0** C++ 包。历史 SpaceMouse / 六维力 bridge 发布包仍使用各自的构建版本，压缩包内 `build-info.json` 记录来源。
+- 官方 SDK 0.3.0 包包含 `sdk/dual_arm_robot.hpp`。CI 编译 Pico 遥操以检查兼容性，发布的 SDK bridge 压缩包仍面向 SpaceMouse 和六维力。Pico 可用 `--with-sdk ON --with-pico ON` 从源码构建。
 - 主从臂示例保留当前主臂与单臂 i3 的标定映射；具体硬件与标定见主从臂说明。
 - 库、头文件与运行库须配套更新。构建检查不代表实机验收；使用运动应用前确认构型、工具、工作区和急停。
 

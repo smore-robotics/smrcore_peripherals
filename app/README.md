@@ -123,8 +123,7 @@ SpaceMouse 遥操同样**不会**由 SDK 示例直接打开 `/dev/input/*`，必
 右 Trigger 按下沿切换开合。右 Grip 控制离合，按住 Grip 时摇杆 Y 控制 J6。
 松开 Grip、右手柄断流或丢失跟踪时制动；重连后从当前 TCP 重新离合。
 保留奇异位形减速、目标预检、状态过期/锁存错误停止及退出下使能。
-默认使用 ServoP；单臂可通过 `--control-mode fdcc` 或 `--control-mode impedance`
-选择 FDCC 或笛卡尔阻抗。默认不加 `--single-arm` 时仍运行双臂 ServoP。
+默认使用 ServoP。单臂和双臂都可通过 `--control-mode fdcc` 或 `--control-mode impedance` 选择模式。加 `--single-arm` 使用单臂。WebXR 和原生 OpenXR 共用这些参数，见 [原生运行说明](../docs/pico-force-haptics.md)。
 
 Python 启动入口原样透传参数：
 
@@ -133,5 +132,5 @@ python3 python/app/app_peripherals_pico_bridge.py \
   --single-arm --robot-ip <单臂IP> --enable-motion --no-gripper
 ```
 
-参数及暂停/退出行为见 [FDCC 使用说明](../docs/site/pico.zh.md#单臂-fdcc-遥操)
+参数及暂停/退出行为见 [FDCC 使用说明](../docs/site/pico.zh.md#single-arm-fdcc)
 和 [笛卡尔阻抗使用说明](../docs/site/pico.zh.md#单臂笛卡尔阻抗遥操)。

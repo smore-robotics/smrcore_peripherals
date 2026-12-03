@@ -320,10 +320,13 @@ class PicoFdccBalanceTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         source = (root / 'teleop/pico_teleop.cpp').read_text()
         guard = source[source.index('class PicoTargetGuard'):source.index('double FilterAlpha(')]
-        sdk = (IMPEDANCE_SDK if impedance else FAKE_SDK).replace(
-            'namespace sdk {', 'namespace sdk {\nusing JointPositions = std::array<double,6>;')
-        sdk = sdk.replace('double timestamp=1;', 'std::array<double,6> positions{.4,.4,.4,.4,.4,.4}; double timestamp=1;')
-        sdk = sdk.replace('RobotState s;', 'RobotState s; if (clearance_fault == 0) { s.positions[clearance_axis] = .05; }')
+        if impedance:
+            sdk = '\n'.join(line for line in IMPEDANCE_SDK.splitlines()
+                            if not line.startswith(' Result ForwardKinematics('))
+        else:
+            sdk = FAKE_SDK.replace(
+                'namespace sdk {', 'namespace sdk {\nusing JointPositions = std::array<double,6>;')
+        sdk = sdk.replace('return s;', 's.positions.fill(.4); if (clearance_fault == 0) { s.positions[clearance_axis] = .05; } return s;')
         sdk = sdk.replace('Robot& Control()', r'''
  std::atomic<int> fk_calls{0}, ik_calls{0}, ik_delay_ms{0};
  bool ik_failure=false, fk_failure=false, fk_mismatch=false, bad_joint=false, bad_clearance=false;

@@ -14,3 +14,5 @@
 不负责机器人连接、坐标映射、Grip 离合或运动控制。
 
 > FLOW: PICO WebXR → `protocols/pico/WebXrServer` → 最新样本槽 → `Pico::GetSample()`
+
+- SetHapticAmplitudes: latest-only left and right controller feedback; capped at 0.7, expires in 250 ms.

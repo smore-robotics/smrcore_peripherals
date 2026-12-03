@@ -150,6 +150,10 @@ jobs:
         run: |
           python scripts/package_release.py --install build_Release/install \
             --sdk-root third_party/smrcore_sdk --output dist --version "$ASSET_VERSION"
+      - name: Verify Pico teleoperation builds with the pinned SDK
+        run: |
+          ./scripts/build.sh --with-sdk ON --with-pico ON --tests OFF
+          build_Release/bin/app_peripherals_pico_bridge --help-advanced
       - uses: actions/upload-artifact@v4
         with:
           name: sdk-bridge-linux-x86_64

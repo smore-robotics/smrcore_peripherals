@@ -49,3 +49,7 @@ Dual impedance shares DualPicoCompliance orchestration with FDCC, selects
 PicoImpedance per arm (200Hz DDS), and disables virtual target extrapolation.
 Both arms use the same configured K/D/shaping; independent Grip/rearm and B3
 operator mapping remain. Either arm losing SDK ownership/faulting exits both.
+
+- `impedance_direct_target=false` preserves shaping. Opt-in bypasses host shaping after the measured seed in single and dual impedance; approval, expiry and release/rearm guards remain. Rebuild CLI and library together.
+
+- force_haptics: optional single and dual impedance feedback based on estimated force, not independently measured contact force.

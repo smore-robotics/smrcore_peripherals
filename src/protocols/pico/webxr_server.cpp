@@ -60,6 +60,7 @@ constexpr char kWebPage[] = R"HTML(<!doctype html>
   <h1>PICO WebXR 外设输入</h1>
   <p id="xr" class="bad">WebXR：检查中</p>
   <p id="ws" class="bad">PC连接：连接中</p>
+  <p id="haptic">力反馈震动：未启用</p>
   <p>此页面只向电脑发送头显、左右手柄位姿以及 Grip/Trigger 数值，
      不连接机器人，也不产生运动命令。</p>
   <button id="enter" disabled>检查 WebXR</button>
@@ -78,9 +79,38 @@ function status(el, text, ok) {
   el.textContent = text;
   el.className = ok ? "ok" : "bad";
 }
+let hapticAmplitude = 0, hapticTime = 0, hapticPulseTime = 0, hapticFailed = false;
+function updateHaptics(now) {
+  const source = Array.from(session?.inputSources || []).find(s => s.handedness === "right");
+  const pad = source?.gamepad;
+  const amplitude = now - hapticTime < 250 && session?.visibilityState === "visible" &&
+      (pad?.buttons?.[1]?.value || 0) > 0.1 ? hapticAmplitude : 0;
+  if (now - hapticPulseTime < 50 || !pad || hapticFailed || !hapticTime) return;
+  hapticPulseTime = now;
+  let request;
+  try {
+    if (pad.hapticActuators?.[0]?.pulse) request = pad.hapticActuators[0].pulse(amplitude, 60);
+    else if (pad.vibrationActuator?.playEffect) request = pad.vibrationActuator.playEffect(
+      "dual-rumble", {duration:60, strongMagnitude:amplitude, weakMagnitude:amplitude});
+    else throw new Error("浏览器未提供震动接口");
+    Promise.resolve(request).then(result => {
+      if (result === false) throw new Error("震动请求被拒绝");
+      document.querySelector("#haptic").textContent = "震动请求已接受；实际振感待确认";
+    }).catch(error => { hapticFailed = true; document.querySelector("#haptic").textContent = error.message; });
+  } catch (error) { hapticFailed = true; document.querySelector("#haptic").textContent = error.message; }
+}
 function connect() {
   socket = new WebSocket(`ws://${location.host}/ws`);
-  socket.onopen = () => status(ws, "PC连接：已连接", true);
+  socket.onopen = () => { hapticFailed = false; status(ws, "PC连接：已连接", true); };
+  socket.onmessage = event => {
+    try {
+      const message = JSON.parse(event.data);
+      if (message.type === "force_haptics" && Number.isFinite(message.amplitude)) {
+        hapticAmplitude = Math.max(0, Math.min(0.7, message.amplitude));
+        hapticTime = performance.now();
+      }
+    } catch (_) { hapticAmplitude = 0; }
+  };
   socket.onclose = () => {
     status(ws, "PC连接：已断开，正在重连", false);
     setTimeout(connect, 1000);
@@ -118,6 +148,7 @@ function controller(frame, source) {
 }
 function frame(time, f) {
   f.session.requestAnimationFrame(frame);
+  updateHaptics(performance.now());
   const viewer = f.getViewerPose(ref);
   let headset = {tracked: false};
   if (viewer) {
@@ -718,6 +749,7 @@ void WebXrServer::HandleClient(int client_fd)
     ::setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, &no_timeout,
                  sizeof(no_timeout));
 
+    double last_haptic_send = 0.0;
     while (running_)
     {
         uint8_t opcode = 0;
@@ -745,9 +777,29 @@ void WebXrServer::HandleClient(int client_fd)
         {
             continue;
         }
+        const double now = internal::NowSeconds();
+        if (now - last_haptic_send >= 0.05 && haptic_time_.load() > 0.0)
+        {
+            const bool fresh = now - haptic_time_.load() <= 0.25;
+            SendControlFrame(client_fd, 0x1, nlohmann::json{
+                {"type", "force_haptics"},
+                {"left_amplitude", fresh ? left_haptic_amplitude_.load() : 0.0},
+                {"amplitude", fresh ? right_haptic_amplitude_.load() : 0.0}}.dump());
+            last_haptic_send = now;
+        }
         std::lock_guard<std::mutex> lock(packet_mutex_);
         latest_packet_ = std::move(packet);
     }
+}
+
+void WebXrServer::SetHapticAmplitudes(double left, double right)
+{
+    const auto bounded = [](double amplitude) {
+        return std::isfinite(amplitude) ? std::clamp(amplitude, 0.0, 0.7) : 0.0;
+    };
+    left_haptic_amplitude_.store(bounded(left));
+    right_haptic_amplitude_.store(bounded(right));
+    haptic_time_.store(internal::NowSeconds());
 }
 
 bool WebXrServer::ParsePacket(const std::string &text, PicoSample &packet) const

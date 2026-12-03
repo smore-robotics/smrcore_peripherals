@@ -6,7 +6,7 @@
 
 # Contents
 
-- download.sh: 读取 `.sdk-version`（或 `SDK_VERSION`/`VERSION`），按当前 Linux 架构下载 `smrcore_sdk-cpp-linux-<arch>-v<version>.tar.gz` 到 `third_party/smrcore_sdk`；未设置 `SDK_RELEASE_TAG` 时先查 `v<version>` release，不存在再回退 `prerelease`；不接受 CLI 参数，Windows 直接报错
+- download.sh: 读取 `.sdk-version`（或 `SDK_VERSION`/`VERSION`），按当前 Linux 架构下载 `smrcore_sdk-cpp-linux-<arch>-v<version>.tar.gz` 到 `third_party/smrcore_sdk`；支持 x.y.z / x.y.z-rc.N；未设置 SDK_RELEASE_TAG 时依次查 v<version>、<version> 和 prerelease，不回退旧 SDK 版本；不接受 CLI 参数，Windows 直接报错
 - build.sh: C++ SDK 编译/安装（`build_<Type>/install`）；默认 `-a x86`、`--with-sdk ON`、`--tests ON`；`--sdk-root` 指向 standalone `smrcore_sdk` 安装树
 - build_py.sh: 在 C++ 已安装前提下构建 Python wheel（调用 `python/scripts/build_wheel.sh`）
 - run_tests.sh: C++ CTest（`unittests/`）
@@ -50,3 +50,5 @@
   released fragments omitted, reviewed notes and trailers deduplicated.
   Missing translations/category fail generation; --target/--output-dir preview
   the same input consumed by site/manual/Release builds.
+
+- unittests/test_sdk_download.py: 离线模拟下载器，验证 rc.2 精确版本、稳定版兼容及非法版本拒绝。

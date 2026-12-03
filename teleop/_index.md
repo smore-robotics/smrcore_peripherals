@@ -209,3 +209,13 @@ the session through existing StopMotion/Disable cleanup. Candidate targets are
 checked before IK; all six J6 joint targets and velocity are checked before
 ServoJ, with existing final ServoP finite checks retained. Backend-generated
 nonfinite commands still require CM/HW protection and diagnosis.
+
+- `impedance_direct_target` is validated before either session connects and passed to single/dual PicoImpedance workers. Both startup paths report DIRECT/SHAPED; default shaping and controller K/D are unchanged.
+
+> SRC: force_haptics.hpp
+
+Opt-in single and dual impedance force haptics: norm of estimated XYZ force, 5–20 N maps to 0–0.7, 100 ms filtering and 2/s slew; invalid/stale/inactive input resets. Dual feedback is mapped from each robot arm back to its controlling physical hand.
+
+- `LimitJointTargetStep` caps elapsed catch-up to 20 ms and scales all joint increments together for opt-in impedance joint-reference limiting.
+
+- DH gripper calls preserve slave 1 with the explicit address required by SDK 0.3.0, and accept the legacy RC signature.

@@ -103,3 +103,13 @@
   both actual adapters: independent seed/release/reclutch/rearm, slow writes,
   pair fault cleanup, impedance SDK ownership loss, K/D propagation and no FDCC
   calls/extrapolation on impedance. Hardware is never connected.
+
+- test_sdk_download.py: 精确 RC 下载地址、稳定版兼容，以及非法版本/缺包时保留原安装树。
+
+- Impedance direct regressions cover measured seed, direct XYZ/orientation targets, expiry/release/reanchor, single/dual CLI acceptance and wrong-mode rejection. Dual direct runs the existing orchestration lifecycle scenarios with fake SDKs.
+
+- test_force_haptics.py: force mapping cap/slew/deadband/invalid/reset plus browser expiry, Grip and visibility gates.
+
+- Impedance release regression covers 4311 recovery, bounded retries and the emergency-stop fallback on fault, ownership loss or disconnection.
+
+- Impedance joint-reference tests cover seeding, rate bounds, catch-up cap, expiry, and errors from invalid or failed FK.

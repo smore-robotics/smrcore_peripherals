@@ -12,3 +12,5 @@ PICO WebXR 的 localhost HTTP/WebSocket 接收协议层，仅由 `Pico` 门面�
 > FLOW: `adb reverse` localhost 页面 → WebXR 请求 200Hz（受头显
 > `requestAnimationFrame` 限制，PICO 实际通常 72–90Hz）JSON → 校验 →
 > `PicoSample`
+
+- Optional reverse WebSocket force-haptics packets with left and right channels at most 20 Hz, 60 ms browser pulses; local expiry/Grip/visibility gates, errors reported without changing motion.

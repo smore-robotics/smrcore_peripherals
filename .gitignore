@@ -90,3 +90,6 @@ python/.deps/
 # Generated version history (rebuilt from Git for docs deployment)
 /docs/site/release-notes.md
 /docs/site/release-notes.zh.md
+
+# Native Pico APK and local debug signing key
+/app/pico_native/build/

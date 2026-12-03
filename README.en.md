@@ -26,6 +26,8 @@ The repository provides readers, protocols and application examples. Readers are
 | [Pico](docs/site/pico.md) | C++ / Python | Dual-arm ServoP and grippers; Python can launch the C++ bridge |
 | [Master–follower arms](docs/site/zhonglin.md) | Python | SDK ServoJ follower control |
 
+For native Pico single-arm impedance and force haptics, see the [build and operation guide](docs/pico-force-haptics.md).
+
 ## Downloads and documentation
 
 - [Releases](https://github.com/zhanhui-li-smore/smrcore_peripherals/releases): compiled packages, wheels, bilingual manuals and checksums.

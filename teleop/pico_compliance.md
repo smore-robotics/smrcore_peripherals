@@ -35,3 +35,9 @@ Pico 单/双臂柔顺模式的非 RT worker；最新目标槽，无轨迹积压�
 - Status: 同拍 raw/lead/shape/follow 误差、转动 shape/follow 误差与线/角速度；
   waiting_for_check 区分等检查与模式退出；call_ms 是调用耗时，
   阻抗 DDS 无送达确认；Holding 保留最后写入快照，非物理延迟测量。
+
+- PicoImpedance accepts opt-in `direct_target`, delegating to the shared worker direct path with zero feedforward. Measured activation seed, expiry hold, input-loss exit and release/reanchor remain unchanged.
+
+- Single and dual impedance share the same release adapter. Cabinet 4311 permits up to three settling windows, with no targets sent during stopping. A mode, ownership or connection change or a latched fault ends the retry path.
+
+- Optional impedance joint-reference limiting seeds from measured joints, steps toward the approved IK reference, and uses SDK FK for the next equilibrium. Direct target and joint-reference limiting are mutually exclusive.

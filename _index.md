@@ -19,7 +19,7 @@ GitHub `smore-robotics/smrcore_peripherals` 是源码真源。
 - README.md / README.en.md: 中英文仓库入口；按源码仓库语义说明构建、SDK 下载、app、Python 和安全要求
 - CMakeLists.txt: 顶层构建/安装/package config；`file(GLOB_RECURSE .../src/*.cpp CONFIGURE_DEPENDS)` 自动收集库源；`smrcore_peripherals` 设置 `EXPORT_NAME peripherals`，安装导出目标为 `smrcore::peripherals`；`install(DIRECTORY src/peripherals/ ... *.hpp)` 安装公开头（排除内部 `sample_model.hpp`）；PICO 协议私有依赖 nlohmann_json；`--with-sdk ON` 时构建原 SDK bridge 与 F/T 标定应用；Pico bridge 另需 `--with-pico ON`；产物 `build_<Type>/bin|lib|install`
 - conanfile.py: Conan 2 包 `rcore-peripherals`；options `shared`/`build_tests`；版本来自 `SMRCORE_PERIPHERALS_VERSION`；nlohmann_json 供 PICO 协议层使用，Eigen 供可选 ServoP bridge app 使用
-- .sdk-version: standalone `scripts/download.sh` 使用的 smrcore_sdk 默认版本
+- .sdk-version: standalone SDK 固定为公开正式版 0.3.0；CI 用同一版本构建外设 bridge 和 Pico 遥操
 - docs/: 中英文平台配置，覆盖 SpaceMouse `/dev/input/event*`、F/T 串口权限和 robot bridge 连接
 - app/README.md / README.en.md: 中英文 C++ 应用构建与运行说明
 - cmake/: `find_package(smrcore_peripherals)` 模板，见 `cmake/_index.md`

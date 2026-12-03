@@ -25,7 +25,9 @@ void PrintUsage(const char *program)
               << "--enable-motion 是必需的运动确认；默认 SDK ServoP。\n"
                  "--control-mode fdcc：双臂或独立单臂 FDCC；各臂松开 Grip 退出力控持位，重新握紧继续；禁用摇杆 J6。\n"
                  "--control-mode impedance：双臂或独立单臂笛卡尔阻抗，CST 力矩控制，200Hz 平衡点更新；松手退出阻抗持位。\n"
-                 "--impedance-profile spacemouse|hold：默认 SpaceMouse 遥操 K/D；hold 使用原柔软保持参数。\n"
+                 "--impedance-direct-target：直发已批准平衡点，跳过主机目标整形；保留校验与退出保护。\n"
+                 "--impedance-joint-max-speed DEG_S：关节参考轨迹限速，范围 (0,180] 度/秒；与直发互斥。\n"
+                 "--force-haptics：阻抗模式的估算力渐进震动（推荐原生应用）。\n--impedance-profile spacemouse|hold：默认 SpaceMouse 遥操 K/D；hold 使用原柔软保持参数。\n"
               << "--single-arm：独立单臂，只用物理右手柄，base 坐标系；\n"
                  "--single-mapping-yaw：单臂映射绕 base Z 轴偏转，单位度；从 +Z 看向原点，-90 为顺时针 90 度。\n"
                  "--no-gripper：跳过 DH 夹爪初始化与 Trigger 控制。\n"
@@ -266,6 +268,22 @@ bool ParseOptions(int argc, char **argv, Options &options)
                 return false;
             }
         }
+        else if (argument == "--impedance-joint-max-speed" && i + 1 < argc)
+        {
+            if (!ParseFiniteNumber(argv[++i], options.impedance_joint_max_speed_deg) ||
+                options.impedance_joint_max_speed_deg <= 0.0 || options.impedance_joint_max_speed_deg > 180.0)
+            {
+                return false;
+            }
+        }
+        else if (argument == "--force-haptics")
+        {
+            options.force_haptics = true;
+        }
+        else if (argument == "--impedance-direct-target")
+        {
+            options.impedance_direct_target = true;
+        }
         else if (argument == "--impedance-profile" && i + 1 < argc)
         {
             impedance_profile = argv[++i];
@@ -384,6 +402,17 @@ bool ParseOptions(int argc, char **argv, Options &options)
         {
             return false;
         }
+    }
+    if (options.impedance_joint_max_speed_deg > 0.0 &&
+        (options.control_mode != smrcore::peripherals::PicoControlMode::CartesianImpedance ||
+         options.impedance_direct_target))
+    {
+        return false;
+    }
+    if (options.impedance_direct_target &&
+        options.control_mode != smrcore::peripherals::PicoControlMode::CartesianImpedance)
+    {
+        return false;
     }
     if (!impedance_profile.empty())
     {

@@ -64,6 +64,7 @@ public:
     }
 
     void Stop() { server_.Stop(); }
+    void SetHapticAmplitudes(double left, double right) { server_.SetHapticAmplitudes(left, right); }
 
     bool IsConnected() const { return server_.IsClientConnected(); }
 
@@ -91,6 +92,11 @@ private:
     std::string last_error_;
     bool initialized_{false};
 };
+
+void Pico::SetHapticAmplitudes(double left, double right)
+{
+    impl_->SetHapticAmplitudes(left, right);
+}
 
 Pico::Pico() : impl_(std::make_unique<Impl>()) {}
 Pico::~Pico() = default;

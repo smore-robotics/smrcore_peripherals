@@ -8,6 +8,7 @@
  */
 
 #include "peripherals/pico/pico.hpp"
+#include "force_haptics.hpp"
 #include "peripherals/pico/singularity_scale.hpp"
 
 #include "sdk/dual_arm_robot.hpp"
@@ -33,6 +34,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -108,6 +110,21 @@ bool TriggerIsPressed(double trigger, bool was_pressed)
                        : trigger >= kTriggerPressThreshold;
 }
 
+// The RC SDK selected slave 1 internally. Stable SDK 0.3.0 takes it explicitly.
+template <class Api, class Operation, class... Args>
+auto CallDhGripper(Api &&api, Operation op, Args... args)
+{
+    constexpr uint8_t kDhGripperSlaveId = 1;
+    if constexpr (std::is_invocable_v<Operation, Api &, uint8_t, Args...>)
+    {
+        return (api.*op)(kDhGripperSlaveId, args...);
+    }
+    else
+    {
+        return (api.*op)(args...);
+    }
+}
+
 class EndBoardDhGripper
 {
 public:
@@ -123,18 +140,25 @@ public:
 
     bool Initialize(uint16_t force, uint16_t speed)
     {
-        if (!WriteInitialization([&] { return robot_.EndBoard().RTU_DH_Init(); },
-                                 "初始化"))
+        if (!WriteInitialization([&] {
+                return CallDhGripper(robot_.EndBoard(), &rcore::sdk::EndBoardApi::RTU_DH_Init);
+            }, "初始化"))
         {
             return false;
         }
         // 与末端板 DH 初始化等待一致；不读取状态或回读配置寄存器。
         std::this_thread::sleep_for(std::chrono::seconds(1));
         if (!WriteInitialization(
-                [&] { return robot_.EndBoard().RTU_DH_SetForce(force); },
+                [&] {
+                    return CallDhGripper(robot_.EndBoard(),
+                        &rcore::sdk::EndBoardApi::RTU_DH_SetForce, force);
+                },
                 "设置力") ||
             !WriteInitialization(
-                [&] { return robot_.EndBoard().RTU_DH_SetSpeed(speed); },
+                [&] {
+                    return CallDhGripper(robot_.EndBoard(),
+                        &rcore::sdk::EndBoardApi::RTU_DH_SetSpeed, speed);
+                },
                 "设置速度"))
         {
             return false;
@@ -207,7 +231,7 @@ private:
             auto result = writer();
             if (result.IsSuccess())
             {
-                // RPC 成功只表示入队；留出 RT 下发与板端处理的帧间隔。
+                // RC 只确认入队。为两版 SDK 保留原有写命令间隔。
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
                 return true;
             }
@@ -255,7 +279,8 @@ private:
                 position = *pending_position_;
                 pending_position_.reset();
             }
-            (void)Check(robot_.EndBoard().RTU_DH_SetPosition(position),
+            (void)Check(CallDhGripper(robot_.EndBoard(),
+                            &rcore::sdk::EndBoardApi::RTU_DH_SetPosition, position),
                         "设置位置 " + std::to_string(position));
         }
     }
@@ -2293,7 +2318,8 @@ int RunSingleRightSession(const Options &options,
     {
         compliance = std::make_unique<PicoImpedance>(robot, options.impedance_stiffness,
             options.impedance_damping, options.impedance_max_speed,
-            options.impedance_max_accel, options.impedance_follow_gain);
+            options.impedance_max_accel, options.impedance_follow_gain,
+            options.impedance_direct_target, options.impedance_joint_max_speed_deg);
     }
     else if (use_compliance)
     {
@@ -2326,6 +2352,7 @@ int RunSingleRightSession(const Options &options,
     uint64_t last_sequence = packet.sequence;
     auto next_tick = std::chrono::steady_clock::now();
     auto last_print = next_tick;
+    smrcore::peripherals::detail::ForceHaptics force_haptics;
     auto last_compliance_phase = PicoCompliance::Phase::Holding;
     bool last_rearm_required = false;
     auto last_input_loop = std::chrono::steady_clock::now();
@@ -2370,6 +2397,14 @@ int RunSingleRightSession(const Options &options,
         const double input_age_ms = 1000.0 * SecondsSince(packet.timestamp_sec);
         const bool fresh = input_connected && packet.right.tracked &&
                            input_age_ms <= 1000.0 * kInputStaleSeconds;
+        if (options.force_haptics)
+        {
+            const bool active = fresh && packet.right.grip > kGripReleaseThreshold &&
+                compliance_status.phase == PicoCompliance::Phase::Active &&
+                !compliance_status.rearm_required;
+            pico.SetHapticAmplitudes(0.0, force_haptics.Update(
+                state.estimated_tcp_wrench, input_loop_gap_ms / 1000.0, active));
+        }
         const auto print_input_health = [&] {
             std::cout << " connected=" << input_connected
                       << " tracked=" << packet.right.tracked
@@ -2515,7 +2550,7 @@ int RunSingleRightSession(const Options &options,
                 {
                     const auto valid_until = PicoCompliance::Clock::time_point(
                         std::chrono::nanoseconds(checked.completed_ns)) + std::chrono::milliseconds(200);
-                    compliance->Submit(approved.target_tcp_reference, valid_until, checked.raw_target);
+                    compliance->Submit(approved.target_tcp_reference, valid_until, checked.raw_target, checked.joints);
                 }
                 else
                 {
@@ -2635,7 +2670,8 @@ private:
         {
             return std::make_unique<PicoImpedance>(robot, options.impedance_stiffness,
                 options.impedance_damping, options.impedance_max_speed,
-                options.impedance_max_accel, options.impedance_follow_gain);
+                options.impedance_max_accel, options.impedance_follow_gain,
+                options.impedance_direct_target, options.impedance_joint_max_speed_deg);
         }
         if (options.control_mode == PicoControlMode::Fdcc)
         {
@@ -2770,7 +2806,7 @@ bool TickDualComplianceArm(const Options &options, const PicoSample &packet,
     {
         worker.Submit(checked.target, PicoCompliance::Clock::time_point(
             std::chrono::nanoseconds(checked.completed_ns)) + std::chrono::milliseconds(200),
-            checked.raw_target);
+            checked.raw_target, checked.joints);
     }
     return true;
 }
@@ -2778,6 +2814,12 @@ bool TickDualComplianceArm(const Options &options, const PicoSample &packet,
 int RunSession(const Options &options,
                std::array<std::atomic<double>, 16> &diagnostics)
 {
+    if (options.force_haptics &&
+        options.control_mode != PicoControlMode::CartesianImpedance)
+    {
+        std::cerr << "--force-haptics requires impedance\n";
+        return 2;
+    }
     const Options defaults;
     if (!smrcore::peripherals::detail::ValidFdccDampingFactor(options.fdcc_damping_factor) ||
         !smrcore::peripherals::detail::ValidFdccErrorScale(options.fdcc_error_scale) ||
@@ -2799,7 +2841,13 @@ int RunSession(const Options &options,
                      "target_feedforward [0,1], damping_factor [0,1], error_scale [0.1,4]; direct-target requires target_scale=1\n";
         return 2;
     }
-    if (!smrcore::peripherals::detail::ValidImpedanceGains(options.impedance_stiffness,
+    if (!std::isfinite(options.impedance_joint_max_speed_deg) ||
+        options.impedance_joint_max_speed_deg < 0.0 ||
+        options.impedance_joint_max_speed_deg > 180.0 ||
+        (options.impedance_joint_max_speed_deg > 0.0 &&
+         (options.control_mode != PicoControlMode::CartesianImpedance ||
+          options.impedance_direct_target)) ||
+        !smrcore::peripherals::detail::ValidImpedanceGains(options.impedance_stiffness,
             options.impedance_damping) ||
         !smrcore::peripherals::detail::ValidFdccShaping(options.impedance_max_speed,
             options.impedance_max_accel, options.impedance_follow_gain, 1.0) ||
@@ -2808,7 +2856,8 @@ int RunSession(const Options &options,
           options.impedance_damping != defaults.impedance_damping ||
           options.impedance_max_speed != defaults.impedance_max_speed ||
           options.impedance_max_accel != defaults.impedance_max_accel ||
-          options.impedance_follow_gain != defaults.impedance_follow_gain)))
+          options.impedance_follow_gain != defaults.impedance_follow_gain ||
+          options.impedance_direct_target)))
     {
         std::cerr << "阻抗参数仅用于 --control-mode impedance；K/D 与速度参数须在帮助所示范围内\n";
         return 2;
@@ -2847,6 +2896,9 @@ int RunSession(const Options &options,
         return 1;
     }
 
+    const char *impedance_target_mode = options.impedance_joint_max_speed_deg > 0.0
+        ? "JOINT-LIMITED"
+        : (options.impedance_direct_target ? "DIRECT (host shaping bypassed)" : "SHAPED");
     if (options.single_arm)
     {
         if (options.control_mode == PicoControlMode::Fdcc)
@@ -2855,6 +2907,12 @@ int RunSession(const Options &options,
                       << " target_mode=" << (options.fdcc_direct_target ? "DIRECT (host shaping bypassed)" : "SHAPED")
                       << " error_scale=" << options.fdcc_error_scale
                       << " (virtual velocity retention; lower means stronger decay)" << std::endl;
+        }
+        if (options.control_mode == PicoControlMode::CartesianImpedance)
+        {
+            std::cout << "阻抗目标模式="
+                      << impedance_target_mode << " joint_max_speed="
+                      << options.impedance_joint_max_speed_deg << " deg/s" << std::endl;
         }
         return RunSingleRightSession(options, diagnostics);
     }
@@ -2877,7 +2935,10 @@ int RunSession(const Options &options,
         for (double value : options.impedance_stiffness) { std::cout << ' ' << value; }
         std::cout << "\nD:";
         for (double value : options.impedance_damping) { std::cout << ' ' << value; }
-        std::cout << "\n平衡点 speed=" << options.impedance_max_speed
+        std::cout << "\n阻抗目标模式="
+                  << impedance_target_mode << " joint_max_speed="
+                  << options.impedance_joint_max_speed_deg << " deg/s";
+        std::cout << "\n平衡点整形参数（仅 SHAPED 生效） speed=" << options.impedance_max_speed
                   << " m/s, accel=" << options.impedance_max_accel
                   << " m/s2, gain=" << options.impedance_follow_gain << " /s\n";
     }
@@ -3202,6 +3263,7 @@ int RunSession(const Options &options,
     double max_headset_gap_ms = 0.0, max_input_age_ms = 0.0;
     uint64_t max_sequence_step = 0;
     bool left_rearm_logged = false, right_rearm_logged = false;
+    std::array<smrcore::peripherals::detail::ForceHaptics, 2> force_haptics;
 
     while (session_running->load(std::memory_order_acquire))
     {
@@ -3335,6 +3397,24 @@ int RunSession(const Options &options,
                 compliance->Pause();
                 pico_guard_fault = true;
                 break;
+            }
+            if (options.force_haptics)
+            {
+                const auto active = [fresh](const PicoControllerPose &controller,
+                                           const PicoCompliance::Status &status) {
+                    return fresh && controller.tracked &&
+                           controller.grip > kGripReleaseThreshold &&
+                           status.phase == PicoCompliance::Phase::Active &&
+                           !status.rearm_required;
+                };
+                const double dt = input_loop_gap_ms / 1000.0;
+                const double left = force_haptics[0].Update(left_state.estimated_tcp_wrench, dt,
+                    active(left_controller, compliance->left.Snapshot()));
+                const double right = force_haptics[1].Update(right_state.estimated_tcp_wrench, dt,
+                    active(right_controller, compliance->right.Snapshot()));
+                const auto amplitudes = smrcore::peripherals::detail::PhysicalHandAmplitudes(
+                    left, right, options.operator_facing_robot);
+                pico.SetHapticAmplitudes(amplitudes[0], amplitudes[1]);
             }
             const auto log_pause = [&](const char *arm, PicoCompliance &worker,
                                        bool &previous_rearm) {

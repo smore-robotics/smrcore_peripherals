@@ -47,3 +47,5 @@
   veto and six FK calls; finite/IK/clearance/FK validation and expiry remain.
 
 - pico.md / pico.zh.md: dual-arm FDCC/Cartesian impedance modes, per-arm guards and 400 ms input timeout.
+
+- pico.md / pico.zh.md: WebXR browser and native OpenXR inputs, common controls, and SDK 0.3.0.

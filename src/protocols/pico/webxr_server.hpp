@@ -34,12 +34,16 @@ public:
     bool IsRunning() const;
     bool IsClientConnected() const;
     std::optional<PicoSample> TakeSample();
+    void SetHapticAmplitudes(double left, double right);
 
 private:
     void Run();
     void HandleClient(int client_fd);
     bool ParsePacket(const std::string &text, PicoSample &packet) const;
 
+    std::atomic<double> left_haptic_amplitude_{0.0};
+    std::atomic<double> right_haptic_amplitude_{0.0};
+    std::atomic<double> haptic_time_{0.0};
     mutable std::mutex packet_mutex_;
     std::optional<PicoSample> latest_packet_;
     std::atomic<bool> running_{false};

@@ -11,3 +11,5 @@
 - site/: bilingual user documentation; requirements.txt pins documentation dependencies.
 - manual/: PDF/HTML templates and license notices.
 - maintainers/: release workflow and Codex draft automation, excluded from binary archives.
+
+- pico-force-haptics.md: single- and dual-arm impedance haptic mapping, native build, Wi-Fi ADB relay, and standalone probe/haptic test.

@@ -9,6 +9,14 @@
 
 SpaceMouse bridge 上传采样给柜端消费；Pico bridge 在应用层将手柄位姿映射为各臂目标，再调用 SDK。两者都保持读取层与控制层分离，但不是同一个柜端输入接口。
 
+
+## WebXR 和 OpenXR 两个入口
+
+- **WebXR（浏览器）**：通过 ADB reverse 在头显打开遥操网页，再进入 VR。
+- **OpenXR（原生应用）**：从 `app/pico_native/` 构建并安装 Pico Native Teleop；电脑运行 `python3 app/pico_native/bridge.py --device <ADB地址>`，双臂加 `--dual`。自定义主程序端口时，中继用 `--host-port` 指向同一端口。
+
+两个入口使用同一个 C++ 遥操程序，可选 ServoP、FDCC 或笛卡尔阻抗，并共用原有控制参数。使用时选一个输入入口。原生应用支持阻抗 `--force-haptics`，估算外力从 5 到 20 N 时震动逐渐增强，双臂按实际操作手柄分别反馈。双臂运动仍待实机验收。
+
 ## 1. 安装与只读验证
 
 ```bash
@@ -43,7 +51,7 @@ adb reverse tcp:8765 tcp:8765
 ./build_Release/bin/app_peripherals_pico_bridge --help
 ```
 
-SDK 需要 `sdk/dual_arm_robot.hpp` 及匹配动态库。发布使用的 SDK 0.2.0 包不包含该头文件，因此预编译包不包含 Pico 遥操程序。请使用提供此接口及匹配运行库的 SDK 从源码构建。
+当前源码使用官方 SDK 0.3.0，包含双臂接口和配套运行库。Pico 程序可从源码构建。
 
 示例**内置 B3 支架变换**，只适用于对应安装构型，没有通用支架配置参数。连接使用 `DualArmRobot::Initialize(robot_ip)`，当前 CLI 没有 domain/interface 覆盖参数。
 
@@ -152,7 +160,7 @@ Python 启动入口可原样传入上述参数。默认控制模式仍为 ServoP
   Ctrl+C 先取消两臂目标、退出力控，再等待停稳并分别请求下使能。
 
 默认目标限速为平移 0.30 m/s、加速度 1.2 m/s²；详细参数见
-[FDCC 工程调试说明](#单臂-fdcc-遥操)。日志中的 `L FDCC` / `R FDCC` 分别显示
+[FDCC 工程调试说明](#single-arm-fdcc)。日志中的 `L FDCC` / `R FDCC` 分别显示
 两臂状态、发送次数、RPC 耗时、跟随误差和重新握紧要求。
 
 兼容性排查：后端支持 FDCC 不等于任意 SDK 都能读取其配置。对
@@ -223,7 +231,7 @@ python3 python/app/app_peripherals_pico_bridge.py \
   --single-arm --robot-ip <单臂IP> --enable-motion --no-gripper
 ```
 
-### 单臂 FDCC 遥操
+### 单臂 FDCC 遥操 { #single-arm-fdcc }
 
 在单臂命令中增加 `--control-mode fdcc`：
 

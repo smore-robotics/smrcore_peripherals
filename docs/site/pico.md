@@ -6,6 +6,14 @@ C++ `app_peripherals_read_pico` and Python `app_peripherals_read_pico.py` read h
 
 SpaceMouse uploads samples for the cabinet to consume; Pico maps targets in the application and calls SDK motion APIs. Both separate reading from control, but use different control paths.
 
+
+## WebXR and OpenXR inputs
+
+- **WebXR** opens the robot input page in the headset browser through ADB reverse.
+- **Native OpenXR** uses the app in `app/pico_native/`. Run `python3 app/pico_native/bridge.py --device <ADB-address>` on the host. Add `--dual` for two controllers and use `--host-port` if the C++ bridge uses a custom port.
+
+Use one input at a time. Both use the same C++ ServoP, FDCC and Cartesian impedance modes and control flags. Native impedance supports optional `--force-haptics`, which increases vibration over 5–20 N of estimated force and maps each arm's feedback to its controlling hand. Dual-arm motion remains to be verified on hardware.
+
 ## Read-only check
 
 ```bash
@@ -37,7 +45,7 @@ For ordinary Wi-Fi, localhost means the headset. Use an accessible trusted HTTPS
 ./build_Release/bin/app_peripherals_pico_bridge --help
 ```
 
-The SDK must contain `sdk/dual_arm_robot.hpp` and matching libraries. The original official v0.2.0 package omitted this header. Default CI/packages exclude Pico teleoperation. The example embeds B3 mounting-bracket transforms and is not a generic dual-arm configuration. Connection uses `DualArmRobot::Initialize(robot_ip)` without CLI domain/interface overrides.
+The source build uses official SDK 0.3.0, which includes `sdk/dual_arm_robot.hpp` and the matching runtime. The standard release archive does not include the Pico teleoperation binary. The example embeds B3 mounting-bracket transforms and is not a generic dual-arm configuration. Connection uses `DualArmRobot::Initialize(robot_ip)` without CLI domain/interface overrides.
 
 The following enters real robot control. Verify read-only input, mounting, tool and workspace first and keep E-stop accessible. Stop the reader before starting the bridge:
 
