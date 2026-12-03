@@ -1,0 +1,43 @@
+> SRC: pico_compliance.hpp, pico_fdcc.hpp, pico_impedance.hpp
+> REF: fdcc_target_limiter.hpp
+> REF: ../src/peripherals/pico/teleop.md
+
+- FDCC 可选 direct_target：首帧仍锚定实测 TCP，之后直接发送最新批准位姿，绕过主机平移/转动整形、限速/限加速度及前馈。批准过期保持最后目标、断流/拒绝暂停和退出保护保留；诊断速度改为相邻下发位姿差分。
+
+# 简介
+
+Pico 单/双臂柔顺模式的非 RT worker；最新目标槽，无轨迹积压。
+
+# 关键成员
+
+- PicoCompliance: generation 取消未发送目标；进入/退出均等模式反馈。
+  首帧从实测 TCP 开始；调用完成才推进整形状态。
+  UpdateInputDeadline 使用原始收包时间；不因重复读包延长存活期。
+  输入过期记录 deadline 超出时间；主循环暂停日志记录连接、跟踪、
+  当前包龄、序号和循环间隔，区分断流与消费线程停顿。
+  主循环分开续约输入与批准目标；批准有效期从检查完成起算。
+  批准过期且输入新鲜时冻结最后发送平衡点、清整形速度，保留模式；
+  新结果自动恢复。没有独立输入期限的直接调用仍按批准期限停止。
+  真正断流/候选拒绝后 rearm_required 阻止迟到批准重启；
+  新鲜松 Grip 且 mode=0 确认后才能清除。
+  陈旧反馈、模式丢失、写入异常仍结束会话。
+  力控退出 RPC 或 mode=0 确认失败时，立即尝试 EStop 后 Disable；
+  急停请求成功不替代调用方最终状态回读，不自动清错或重新进入力控。
+  SDK 已开始的调用不能取消，停止会等待返回。
+- PicoFdcc: mode 6，50Hz RPC，Manual、零 wrench、SDK 默认参数。
+  可覆盖 SDK damping_factor（默认 0.9，有限 [0,1]）和 error_scale
+  （默认 1.0，本地测试入口有限 [0.1,4]）；其余控制参数保持 SDK 默认。
+  入口默认 0.30m/s、1.2m/s²、gain 8/s、半量速度前馈；0 恢复原平滑器。
+- PicoImpedance: mode 5，200Hz 上限，Manual、零前馈 wrench；
+  仅调用 SetCartesianImpedanceTarget，检查 SDK command_source。
+  K/D 在 SDK 工程范围内校验，其他 DTO 默认保持；退出由后端阻尼停稳
+  并回 CSP，期间拒绝重新激活。无 FDCC/ServoP/ServoJ 回退。
+- Status: 同拍 raw/lead/shape/follow 误差、转动 shape/follow 误差与线/角速度；
+  waiting_for_check 区分等检查与模式退出；call_ms 是调用耗时，
+  阻抗 DDS 无送达确认；Holding 保留最后写入快照，非物理延迟测量。
+
+- PicoImpedance accepts opt-in `direct_target`, delegating to the shared worker direct path with zero feedforward. Measured activation seed, expiry hold, input-loss exit and release/reanchor remain unchanged.
+
+- Single and dual impedance share the same release adapter. Cabinet 4311 permits up to three settling windows, with no targets sent during stopping. A mode, ownership or connection change or a latched fault ends the retry path.
+
+- Optional impedance joint-reference limiting seeds from measured joints, steps toward the approved IK reference, and uses SDK FK for the next equilibrium. Direct target and joint-reference limiting are mutually exclusive.

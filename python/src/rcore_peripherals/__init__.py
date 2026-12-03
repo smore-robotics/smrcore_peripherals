@@ -26,11 +26,16 @@ from .data import (
     GripperCommand,
     PeripheralInfo,
     PeripheralOptions,
+    PicoControllerPose,
+    PicoHeadsetPose,
+    PicoOptions,
+    PicoSample,
     SpaceMouseOptions,
     SpaceMouseRawSample,
     SpaceMouseSample,
 )
 from .ft_sensor import FtSensor
+from .pico import Pico
 from .spacemouse import SpaceMouse
 
 __all__ = [
@@ -41,8 +46,20 @@ __all__ = [
     "GripperCommand",
     "PeripheralInfo",
     "PeripheralOptions",
+    "Pico",
+    "PicoControllerPose",
+    "PicoHeadsetPose",
+    "PicoOptions",
+    "PicoSample",
     "SpaceMouse",
     "SpaceMouseOptions",
     "SpaceMouseRawSample",
     "SpaceMouseSample",
 ]
+
+# Zhonglin is optional: importing other readers does not require numpy/pyserial.
+def __getattr__(name):
+    if name == "ZhonglinReader":
+        from .zhonglin import ZhonglinReader
+        return ZhonglinReader
+    raise AttributeError(name)

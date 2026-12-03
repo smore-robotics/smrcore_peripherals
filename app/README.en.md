@@ -14,7 +14,7 @@ From the repository root:
 # No robot SDK required: build the peripherals library, read apps, and tests
 ./scripts/build.sh --with-sdk OFF --tests ON
 
-# Required for bridge / F/T calibration (SDK targets are only built then)
+# Required for robot bridge apps / F/T calibration (SDK targets are only built then)
 ./scripts/download.sh
 ./scripts/build.sh --with-sdk ON --tests ON
 ```
@@ -27,8 +27,10 @@ Binaries are built under `build_Release/bin/`:
 | `app_peripherals_read_spacemouse` | Decoded SpaceMouse 6-DOF + gripper target samples |
 | `app_peripherals_read_spacemouse_raw` | Raw Linux input axis/button samples |
 | `app_peripherals_read_ft_sensor` | Serial wrench stream with `WaitForFirstSample` and full serial CLI |
+| `app_peripherals_read_pico` | PICO WebXR headset/controller samples without a robot connection |
 | `app_peripherals_bridge` | Push SpaceMouse and/or F/T data via `robot.Peripheral().Update*Sample()` (`--with-sdk ON`) |
 | `app_peripherals_ft_sensor_calib` | MoveJ static F/T calibration (`--with-sdk ON`; run bridge first for raw) |
+| `app_peripherals_pico_bridge` | PICO dual controllers to dual-arm SDK ServoP; this app owns the robot connection (`--with-sdk ON`) |
 
 ## Read Peripherals Only
 
@@ -40,6 +42,9 @@ Binaries are built under `build_Release/bin/`:
 ./build_Release/bin/app_peripherals_read_spacemouse_raw --device /dev/input/event5
 ./build_Release/bin/app_peripherals_read_ft_sensor \
   --serial-port /dev/ttyUSB0 --sensor-type xjc_serial --baud-rate 460800
+
+# No robot IP is needed for PICO input inspection
+./build_Release/bin/app_peripherals_read_pico --port 8765
 ```
 
 ## Robot SDK Bridge
@@ -101,6 +106,32 @@ be injected by this repository's `app_peripherals_bridge --spacemouse` (or the
 default dual-peripheral bridge) via
 `Robot::Peripheral().UpdateSpaceMouseSample()`.
 
-## Safety
 
-> Robots are hazardous machines. Before running bridge apps, verify the workspace is clear, the emergency stop is reachable, and peripheral input cannot cause unintended motion. F/T and teleop data directly affect controller behavior.
+## Pico
+
+[Complete Pico reading, B3 teleoperation, gripper and CLI guide](../docs/site/pico.md). Requires `--with-sdk ON --with-pico ON` and matching dual-arm SDK. Default packages exclude this executable.
+
+## Standalone i3: physical right Pico controller
+
+Pass `--single-arm` to connect one SDK `Single` instance. Only the physical
+right controller is required. Mapping uses the robot `base` frame with no B3
+mount transform. `--operator-frame face-to-face` changes mapping direction,
+but never swaps the selected hand in single-arm mode.
+
+```bash
+./build_Release/bin/app_peripherals_pico_bridge \
+  --single-arm --robot-ip <single-arm-ip> --enable-motion --no-gripper
+```
+
+Use `--no-gripper` when no DH gripper is installed; otherwise omit it to retain
+right Trigger gripper toggling. Right Grip clutches motion and thumbstick Y
+controls J6 while Grip is held. Release, stale input or right tracking loss
+brakes motion. Existing singularity slowdown, target preflight, state/fault
+checks and disable-on-exit remain active. ServoP is the default;
+`--control-mode fdcc` or `--control-mode impedance` selects single-arm FDCC
+or Cartesian impedance.
+The default mode remains dual-arm. The Python launcher forwards these same flags.
+
+See [FDCC usage](../docs/site/pico.md#single-arm-fdcc-teleoperation) and
+[Cartesian impedance usage](../docs/site/pico.md#single-arm-cartesian-impedance-teleoperation)
+for parameters and pause/exit behavior.

@@ -15,8 +15,8 @@ show_help() {
   $SDK_ROOT
 
 环境变量:
-  SDK_VERSION, VERSION            覆盖 .sdk-version（须为 x.y.z）
-  SDK_RELEASE_TAG                 下载使用的 release tag（未设置时先 v<version>，不存在再 prerelease）
+  SDK_VERSION, VERSION            覆盖 .sdk-version（x.y.z 或 x.y.z-rc.N）
+  SDK_RELEASE_TAG                 下载使用的 release tag（未设置时依次尝试 v<version>、<version>、prerelease）
   SMRCORE_PERIPHERALS_SDK_ROOT    覆盖解包目录
   SMRCORE_SDK_DOWNLOAD_BASE_URL   覆盖下载 base URL
 EOF
@@ -66,8 +66,8 @@ if [ -z "$SDK_VERSION" ]; then
 fi
 
 SDK_VERSION="${SDK_VERSION#v}"
-if ! printf '%s\n' "$SDK_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-    echo "SDK 版本须为 x.y.z，当前: $SDK_VERSION" >&2
+if ! printf '%s\n' "$SDK_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$'; then
+    echo "SDK 版本须为 x.y.z 或 x.y.z-rc.N，当前: $SDK_VERSION" >&2
     exit 1
 fi
 
@@ -106,7 +106,7 @@ download_url() {
 if [ -n "${SDK_RELEASE_TAG:-}" ]; then
     RELEASE_TAGS=("$SDK_RELEASE_TAG")
 else
-    RELEASE_TAGS=("v$SDK_VERSION" "prerelease")
+    RELEASE_TAGS=("v$SDK_VERSION" "$SDK_VERSION" "prerelease")
 fi
 
 SDK_RELEASE_TAG=""

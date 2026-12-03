@@ -14,7 +14,7 @@
 # 不需要机器人 SDK，只构建外设库、读数 app 和测试
 ./scripts/build.sh --with-sdk OFF --tests ON
 
-# 需要 bridge / F/T 标定时（仅此时编译 SDK 相关目标）
+# 需要机器人 bridge / F/T 标定时（仅此时编译 SDK 相关目标）
 ./scripts/download.sh
 ./scripts/build.sh --with-sdk ON --tests ON
 ```
@@ -27,8 +27,10 @@
 | `app_peripherals_read_spacemouse` | 解码后的 SpaceMouse 6-DOF + 夹爪目标采样 |
 | `app_peripherals_read_spacemouse_raw` | 原始 Linux input 轴/按键采样 |
 | `app_peripherals_read_ft_sensor` | 串口六维力矩流，含 `WaitForFirstSample` 与完整串口 CLI |
+| `app_peripherals_read_pico` | PICO WebXR 头显/双手柄读数，不连接机器人 |
 | `app_peripherals_bridge` | 通过 `robot.Peripheral().Update*Sample()` 推送 SpaceMouse 和/或 F/T 数据（需 `--with-sdk ON`） |
 | `app_peripherals_ft_sensor_calib` | MoveJ 静态六维力标定（需 `--with-sdk ON`；先跑 bridge 注入 raw） |
+| `app_peripherals_pico_bridge` | PICO 双手柄到双臂 SDK ServoP；按住 Grip 后 thumbstick Y 轴直接控制对应手臂 J6（ServoJ，默认 `0.8 rad/s`，可用 `--j6-speed` 调整）；Trigger 按 0/1 映射左右夹爪开/关；仅此程序需要机器人连接（需 `--with-sdk ON`） |
 
 ## 仅读外设
 
@@ -40,6 +42,9 @@
 ./build_Release/bin/app_peripherals_read_spacemouse_raw --device /dev/input/event5
 ./build_Release/bin/app_peripherals_read_ft_sensor \
   --serial-port /dev/ttyUSB0 --sensor-type xjc_serial --baud-rate 460800
+
+# PICO 读数不需要机器人 IP
+./build_Release/bin/app_peripherals_read_pico --port 8765
 ```
 
 ## 机器人 SDK 桥接
@@ -97,6 +102,35 @@ SpaceMouse 遥操同样**不会**由 SDK 示例直接打开 `/dev/input/*`，必
 `app_peripherals_bridge --spacemouse`（或默认双外设）通过
 `Robot::Peripheral().UpdateSpaceMouseSample()` 注入。
 
-## 安全提示
 
-> 机器人是危险设备。运行 bridge 前，请确认工作空间已清空、急停可触达，且外设输入不会导致非预期运动。F/T 与遥操作数据将直接影响控制器行为。
+## Pico
+
+[Pico 读取、B3 双臂遥操、夹爪与参数完整说明](../docs/site/pico.zh.md)。需要 `--with-sdk ON --with-pico ON` 和匹配双臂 SDK。默认发布包不含此程序。
+
+## 独立 i3 单臂：Pico 右手柄
+
+在同一 bridge 中增加 `--single-arm`，连接 SDK 的 `Single` 实例。
+物理右手柄控制单臂，不需要左手柄就绪；以机器人 `base` 为参考系，
+不使用 B3 支架变换。`--operator-frame face-to-face` 只改变映射方向，
+单臂模式仍选择物理右手柄。
+
+```bash
+./build_Release/bin/app_peripherals_pico_bridge \
+  --single-arm --robot-ip <单臂IP> --enable-motion --no-gripper
+```
+
+未安装 DH 夹爪时使用 `--no-gripper`；有夹爪时去掉该参数，
+右 Trigger 按下沿切换开合。右 Grip 控制离合，按住 Grip 时摇杆 Y 控制 J6。
+松开 Grip、右手柄断流或丢失跟踪时制动；重连后从当前 TCP 重新离合。
+保留奇异位形减速、目标预检、状态过期/锁存错误停止及退出下使能。
+默认使用 ServoP。单臂和双臂都可通过 `--control-mode fdcc` 或 `--control-mode impedance` 选择模式。加 `--single-arm` 使用单臂。WebXR 和原生 OpenXR 共用这些参数，见 [原生运行说明](../docs/pico-force-haptics.md)。
+
+Python 启动入口原样透传参数：
+
+```bash
+python3 python/app/app_peripherals_pico_bridge.py \
+  --single-arm --robot-ip <单臂IP> --enable-motion --no-gripper
+```
+
+参数及暂停/退出行为见 [FDCC 使用说明](../docs/site/pico.zh.md#single-arm-fdcc)
+和 [笛卡尔阻抗使用说明](../docs/site/pico.zh.md#单臂笛卡尔阻抗遥操)。
