@@ -95,10 +95,6 @@
 
 - test_pico_nonfinite.py: injects NaN/Inf and invalid quaternions into actual preflight/send helpers; asserts invalid targets never call the mock SDK.
 
-
-
-
-
 - test_pico_dual_fdcc.py now runs the shared production orchestration against
   both actual adapters: independent seed/release/reclutch/rearm, slow writes,
   pair fault cleanup, impedance SDK ownership loss, K/D propagation and no FDCC
@@ -113,3 +109,5 @@
 - Impedance release regression covers 4311 recovery, bounded retries and the emergency-stop fallback on fault, ownership loss or disconnection.
 
 - Impedance joint-reference tests cover seeding, rate bounds, catch-up cap, expiry, and errors from invalid or failed FK.
+
+- test_version_history.py: pre-release and upstream-selected version tags work without fork tags.

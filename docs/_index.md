@@ -13,3 +13,4 @@
 - maintainers/: release workflow and Codex draft automation, excluded from binary archives.
 
 - pico-force-haptics.md: single- and dual-arm impedance haptic mapping, native build, Wi-Fi ADB relay, and standalone probe/haptic test.
+- Baseline contains capability text without a pinned fork tag; reviewed notes reset for upstream integration.

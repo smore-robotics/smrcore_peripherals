@@ -50,5 +50,6 @@
   released fragments omitted, reviewed notes and trailers deduplicated.
   Missing translations/category fail generation; --target/--output-dir preview
   the same input consumed by site/manual/Release builds.
+- Repository-aware history/manual URLs; baseline follows the first local release containing the summary, independent of fork tags and squash history.
 
 - unittests/test_sdk_download.py: 离线模拟下载器，验证 rc.2 精确版本、稳定版兼容及非法版本拒绝。

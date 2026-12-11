@@ -33,3 +33,5 @@
   C++ fault-injection harnesses without requiring robot hardware.
 
 - ci.yml: builds Pico against the pinned SDK after packaging the standard SDK bridge archive, then checks the CLI help.
+
+- Weekly release and Pages deployment require explicit repository variables; shell syntax checks retained.
