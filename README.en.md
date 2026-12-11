@@ -1,125 +1,59 @@
-<div align="center">
-
-# smrcore_peripherals
-
-**Build the SMRCore peripherals library from source, probe/read SpaceMouse and F/T sensors, and bridge samples into the robot controller through smrcore_sdk.**
-
-[![License](https://img.shields.io/badge/License-Apache%202.0-1f6feb.svg)](LICENSE)
-
-**English** · [简体中文](README.md)
-
-</div>
+<!-- project-header:start -->
+<p align="center">
+  <img src="docs/site/assets/logo.png" alt="Smartmore Robotics" width="120">
+</p>
+<h1 align="center">smrcore_peripherals</h1>
+<p align="center"><strong>Peripheral input and robot integration examples for SpaceMouse, force/torque sensors, Pico and master–follower arms.</strong></p>
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="License: Apache 2.0"></a>
+  <a href="https://smore-robotics.github.io/smrcore_peripherals/"><img src="https://img.shields.io/badge/Docs-online-brightgreen" alt="Documentation"></a>
+  <a href="https://github.com/smore-robotics/smrcore_peripherals/actions/workflows/ci.yml"><img src="https://github.com/smore-robotics/smrcore_peripherals/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and Release"></a>
+  <a href="https://github.com/smore-robotics/smrcore_peripherals/releases/latest"><img src="https://img.shields.io/github/v/release/smore-robotics/smrcore_peripherals?label=Release" alt="Latest release"></a>
+</p>
+<p align="center"><strong>English</strong> · <a href="README.md">简体中文</a></p>
 
 ---
+<!-- project-header:end -->
 
-`smrcore_peripherals` is the public source repository for SMRCore peripheral support. It contains local SpaceMouse and force/torque sensor readers, protocol parsers, sample normalization, C++/Python APIs, diagnostic tools, and SDK bridge applications.
+The repository provides readers, protocols and application examples. Readers are independent of the robot SDK; applications combine them with the matching SDK for robot control.
 
-To send peripheral data into the robot controller, use [`smrcore_sdk`](https://github.com/smore-robotics/smrcore_sdk) and call `Robot::Peripheral().UpdateSpaceMouseSample()` / `UpdateFtSensorSample()`.
+## Integration chains
 
-## Documentation
+| Peripheral | Reader | Robot integration |
+|---|---|---|
+| [SpaceMouse](docs/site/spacemouse.md) | C++ / Python | SDK Peripheral sample API |
+| [Force/torque sensor](docs/site/ft-sensor.md) | C++ / Python | SDK Peripheral sample API and calibration |
+| [Pico](docs/site/pico.md) | C++ / Python | Dual-arm ServoP and grippers; Python can launch the C++ bridge |
+| [Master–follower arms](docs/site/zhonglin.md) | Python | SDK ServoJ follower control |
 
-| Doc | Description |
-|---|---|
-| [C++ applications](app/README.en.md) | Probe, read, SDK bridge, and F/T calibration executables |
-| [Python applications](python/app/README.en.md) | Python wheel script usage |
-| [Platform setup](docs/platform_setup.en.md) | SpaceMouse event nodes, serial permissions, robot connectivity |
+For native Pico single-arm impedance and force haptics, see the [build and operation guide](docs/pico-force-haptics.md).
 
-## Quick Start
+## Downloads and documentation
 
-Build only the peripherals library, basic apps, and tests. This path does not require the robot SDK:
+- [Releases](https://github.com/smore-robotics/smrcore_peripherals/releases): compiled packages, wheels, bilingual manuals and checksums.
+- [Asset selection and SDK compatibility](docs/releases.en.md): C++ package choices, Python dependencies and delivery scope.
+- [Documentation](https://smore-robotics.github.io/smrcore_peripherals/) · [C++ examples](app/README.en.md) · [Python examples](python/app/README.en.md).
+
+## Build from source
 
 ```bash
 git clone https://github.com/smore-robotics/smrcore_peripherals.git
 cd smrcore_peripherals
-
+python3 -m pip install 'conan>=2,<3'
 ./scripts/build.sh --with-sdk OFF --tests ON
 ./scripts/run_tests.sh -t Release
-
 ./build_Release/bin/app_peripherals_probe
 ```
 
-To build the SDK bridge app, first download the `smrcore_sdk` version pinned by `.sdk-version`:
+Build and install the Python reader wheel after C++:
 
 ```bash
-./scripts/download.sh
-./scripts/build.sh --with-sdk ON --tests ON
-
-./build_Release/bin/app_peripherals_bridge --robot-ip <robot-ip>
+./scripts/build_py.sh --no-install
+python3 -m pip install --force-reinstall python/dist/*.whl
 ```
 
-## Features
+Prebuilt packages are also available. For robot applications follow the relevant chain guide to install the SDK and verify the mounting configuration and device settings.
 
-| Module | Description |
-|---|---|
-| SpaceMouse | Reads Linux input events and outputs normalized 6-DOF + gripper target samples |
-| F/T Sensor | Supports Kunwei `kunwei_serial` and XJC `xjc_serial` serial protocols |
-| C++ API | `smrcore::peripherals` namespace with `Initialize` → `Start` → `GetSample` → `Stop` → `Shutdown` lifecycle |
-| Python API | `rcore_peripherals` wheel aligned with the C++ facade |
-| SDK bridge | `app_peripherals_bridge` pushes SpaceMouse / F/T samples into the robot controller through `smrcore_sdk` (built only with `--with-sdk ON`) |
-| F/T calib | `app_peripherals_ft_sensor_calib` (C++ / Python) MoveJ static calibration; C++ built only with `--with-sdk ON`; requires bridge for raw |
+## License and operation
 
-## Repository Layout
-
-| Path | Contents |
-|---|---|
-| `src/` | Public API, internal helpers, protocol parsers, and device IO |
-| `app/` | C++ tools: probe, read, bridge, and F/T calib |
-| `python/` | pybind11 Python wheel, application scripts, and tests |
-| `docs/` | Platform setup notes |
-| `scripts/download.sh` | Downloads `smrcore_sdk` only; it does not download this repository's own binaries |
-| `scripts/build.sh` | Builds the C++ library, apps, tests, and optional SDK bridge |
-
-Installed public headers are available under `<peripherals/...>`:
-
-```cpp
-#include "peripherals/peripherals.hpp"
-```
-
-External consumers can use:
-
-```cmake
-find_package(smrcore_peripherals CONFIG REQUIRED)
-target_link_libraries(my_app PRIVATE smrcore::peripherals)
-```
-
-## Version Files
-
-| File | Meaning |
-|---|---|
-| `.sdk-version` | Default `smrcore_sdk` version for standalone bridge builds |
-
-`scripts/download.sh` reads `.sdk-version` and downloads `smrcore_sdk-cpp-linux-<arch>-v<version>.tar.gz` into `third_party/smrcore_sdk/`. V1 does not support standalone Windows download/build.
-
-## Common Commands
-
-```bash
-# Lightweight build without SDK bridge
-./scripts/build.sh --with-sdk OFF --tests ON
-
-# Download SDK and build the bridge
-./scripts/download.sh
-./scripts/build.sh --with-sdk ON --tests ON
-
-# Run C++ tests
-./scripts/run_tests.sh -t Release
-
-# Build and verify the Python wheel
-./scripts/build_py.sh
-./scripts/run_test_py.sh -t Release
-```
-
-## Safety
-
-> Robots are hazardous machines. Before running any bridge or motion-related example, verify the workspace is clear, the emergency stop is reachable, and peripheral input cannot cause unintended motion. F/T and teleop data directly affect controller behavior.
->
-> **External six-axis F/T for force control requires a one-time calibration** (C++ `app_peripherals_ft_sensor_calib --save` or Python `python/app/app_peripherals_ft_sensor_calib.py --save`). An uncalibrated external wrench is dangerous. After it is saved, keep the bridge streaming samples into [smrcore_sdk](https://github.com/smore-robotics/smrcore_sdk) / the controller; see the SDK `compliance/fd_cartesian_admittance` example for FDCC. SpaceMouse teleop likewise requires this repository's bridge to inject samples.
-
-## License
-
-This repository is released under the [Apache License 2.0](LICENSE). Third-party dependencies remain under their respective licenses.
-
-<div align="center">
-
-Copyright © Smartmore Corporation
-
-</div>
+Repository code uses [Apache License 2.0](LICENSE). SDK runtimes and document templates retain their own attribution and licenses. Readers need device permissions; motion applications require a checked tool, workspace and emergency stop. See [release information](docs/releases.en.md) for platforms, SDK versions and validation scope.
